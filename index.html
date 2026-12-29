@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fuel Cost Calculator - Musa Haidar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: #e6f2f5;
+      color: #1e293b;
+    }
+
+    /* নেভিগেশন বার */
+    header {
+      background: #1d4e68;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand span { color: #f97316; }
+    nav { display: flex; gap: 8px; }
+    nav button {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+    nav button.active, nav button:hover { background: #f97316; }
+
+    /* মূল কন্টেইনার */
+    main { flex: 1; position: relative; padding: 16px; }
+    .section { display: none; max-width: 1100px; margin: 0 auto; }
+    .section.active { display: block; }
+
+    /* হোম পেজ (আপনার ছবিটি ব্যাকগ্রাউন্ড হিসেবে) */
+    .home-hero {
+      position: relative;
+      min-height: 70vh;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #dceef2 url('bg.jpg') center/cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    .home-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.25); /* হালকা জলছাপ ভাব রাখার জন্য */
+      pointer-events: none;
+    }
+    .hero-content, .summary-grid { position: relative; z-index: 1; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: auto;
+    }
+    .card {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(4px);
+      padding: 14px;
+      border-radius: 10px;
+      border-left: 4px solid #f97316;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card h4 { font-size: 13px; color: #475569; margin-bottom: 4px; }
+    .card p { font-size: 20px; font-weight: 700; color: #0f172a; }
+
+    /* ফর্ম এবং বাটন */
+    .panel {
+      background: #fff;
+      padding: 16px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+    .panel h2 { font-size: 18px; color: #1d4e68; margin-bottom: 12px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .btn {
+      background: #f97316;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #ea580c; }
+    .btn-secondary { background: #1d4e68; }
+    .btn-del { background: #ef4444; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+
+    /* এক্সেল স্টাইল টেবিল (ল্যান্ডস্কেপ স্ক্রল) */
+    .table-wrap { overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: center; }
+    th { background: #1d4e68; color: #fff; font-weight: 600; }
+    tr:nth-child(even) { background: #f8fafc; }
+
+    /* ফুটনোট (ব্যাকগ্রাউন্ড ছাড়া, নেভি ব্লু নাম ও লাল নম্বর) */
+    footer {
+      text-align: center;
+      padding: 14px 10px;
+      background: transparent;
+      line-height: 1.4;
+      margin-top: auto;
+    }
+    .dev-label { font-size: 13px; color: #1e293b; font-weight: 500; }
+    .dev-name { font-size: 17px; color: #000080; font-weight: 800; }
+    .dev-phone { font-size: 14px; color: #dc2626; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">FUEL COST <span>CALCULATOR</span></div>
+    <nav>
+      <button class="active" onclick="showTab('home', this)">মূল পাতা</button>
+      <button onclick="showTab('fuel', this)">Fuel</button>
+      <button onclick="showTab('lube', this)">Lubricant</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- মূল পাতা -->
+    <section id="home" class="section active">
+      <div class="home-hero">
+        <div class="hero-content"></div>
+        <div class="summary-grid">
+          <div class="card">
+            <h4>মোট ফুয়েল খরচ</h4>
+            <p id="sumCost">0.00 টাকা</p>
+          </div>
+          <div class="card">
+            <h4>মোট ফুয়েল</h4>
+            <p id="sumQty">0.00 লিটার</p>
+          </div>
+          <div class="card">
+            <h4>গড় মাইলেজ</h4>
+            <p id="sumMileage">0.00 কি.মি./লি.</p>
+          </div>
+          <div class="card">
+            <h4>সর্বশেষ লুব্রিকেন্ট পরিবর্তন</h4>
+            <p id="sumLube">—</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fuel মেনু -->
+    <section id="fuel" class="section">
+      <div class="panel">
+        <h2>Fuel হিসাব যোগ করুন</h2>
+        <div class="form-grid">
+          <div>
+            <label>তারিখ (dd/mm/yyyy)</label>
+            <input type="text" id="fDate" placeholder="29/12/2026" />
+          </div>
+          <div>
+            <label>বর্তমান কি.মি.</label>
+            <input type="number" id="fKm" placeholder="যেমন: 12500" />
+          </div>
+          <div>
+            <label>দর (টাকা/লিটার)</label>
+            <input type="number" step="0.01" id="fRate" placeholder="যেমন: 125" oninput="autoCalcFuel('rate')" />
+          </div>
+          <div>
+            <label>মোট দাম (টাকা)</label>
+            <input type="number" step="0.01" id="fTotal" placeholder="যেমন: 500" oninput="autoCalcFuel('total')" />
+          </div>
+          <div>
+            <label>ফুয়েলের পরিমাণ (লিটার)</label>
+            <input type="number" step="0.01" id="fQty" placeholder="স্বয়ংক্রিয়/লিখুন" oninput="autoCalcFuel('qty')" />
+          </div>
+          <div>
+            <button class="btn" onclick="addFuel()">যোগ করুন</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ক্র.</th>
+              <th>তারিখ</th>
+              <th>বর্তমান কি.মি.</th>
+              <th>পরিমাণ (লিটার)</th>
+              <th>দর (টাকা)</th>
+              <th>মোট দাম (টাকা)</th>
+              <th>পার লিটার মাইলেজ</th>
+              <th>মুছুন</th>
+            </tr>
+          </thead>
+          <tbody id="fuelBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Lubricant মেনু -->
+    <section id="lube" class="section">
+      <div class="panel">
+        <h2>Lubricant রিফিল এন্ট্রি</h2>
+        <div class="form-grid">
+          <div>
+            <label>রিফিল তারিখ (dd/mm/yyyy)</label>
+            <input type="text" id="lDate" placeholder="29/12/2026" />
+          </div>
+          <div>
+            <label>বর্তমান ওডোমিটার (কি.মি.)</label>
+            <input type="number" id="lKm" placeholder="যেমন: 12500" />
+          </div>
+          <div>
+            <button class="btn btn-secondary" onclick="addLube()">সেভ করুন</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ক্র.</th>
+              <th>রিফিল তারিখ</th>
+              <th>ওডোমিটার (কি.মি.)</th>
+              <th>ব্যবহৃত দূরত্ব (কি.মি.)</th>
+              <th>মুছুন</th>
+            </tr>
+          </thead>
+          <tbody id="lubeBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="dev-label">App Developer</div>
+    <div class="dev-name">Musa Haidar</div>
+    <div class="dev-phone">01711330697</div>
+  </footer>
+  <script>
+    // আজকের তারিখ dd/mm/yyyy ফরম্যাটে বসানো
+    function todayStr() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    let fuelData = JSON.parse(localStorage.getItem('moto_fuel') || '[]');
+    let lubeData = JSON.parse(localStorage.getItem('moto_lube') || '[]');
+
+    document.getElementById('fDate').value = todayStr();
+    document.getElementById('lDate').value = todayStr();
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // দর, দাম এবং পরিমাণের স্বয়ংক্রিয় হিসাব
+    function autoCalcFuel(changed) {
+      const rate = parseFloat(document.getElementById('fRate').value);
+      const total = parseFloat(document.getElementById('fTotal').value);
+      const qty = parseFloat(document.getElementById('fQty').value);
+
+      if (changed === 'total' && rate > 0 && !isNaN(total)) {
+        document.getElementById('fQty').value = (total / rate).toFixed(2);
+      } else if (changed === 'qty' && rate > 0 && !isNaN(qty)) {
+        document.getElementById('fTotal').value = (qty * rate).toFixed(2);
+      } else if (changed === 'rate' && rate > 0) {
+        if (!isNaN(total)) document.getElementById('fQty').value = (total / rate).toFixed(2);
+        else if (!isNaN(qty)) document.getElementById('fTotal').value = (qty * rate).toFixed(2);
+      }
+    }
+
+    function addFuel() {
+      const date = document.getElementById('fDate').value.trim();
+      const km = parseFloat(document.getElementById('fKm').value);
+      const rate = parseFloat(document.getElementById('fRate').value);
+      const total = parseFloat(document.getElementById('fTotal').value);
+      const qty = parseFloat(document.getElementById('fQty').value);
+
+      if (!date || isNaN(km) || isNaN(qty) || qty <= 0) {
+        alert('দয়া করে তারিখ, বর্তমান কি.মি. এবং ফুয়েলের সঠিক তথ্য দিন।');
+        return;
+      }
+
+      fuelData.push({ date, km, qty, rate: isNaN(rate) ? 0 : rate, total: isNaN(total) ? 0 : total });
+      localStorage.setItem('moto_fuel', JSON.stringify(fuelData));
+      document.getElementById('fKm').value = '';
+      document.getElementById('fTotal').value = '';
+      document.getElementById('fQty').value = '';
+      renderAll();
+    }
+
+    function delFuel(idx) {
+      if (confirm('এই এন্ট্রিটি মুছতে চান?')) {
+        fuelData.splice(idx, 1);
+        localStorage.setItem('moto_fuel', JSON.stringify(fuelData));
+        renderAll();
+      }
+    }
+
+    function addLube() {
+      const date = document.getElementById('lDate').value.trim();
+      const km = parseFloat(document.getElementById('lKm').value);
+      if (!date || isNaN(km)) {
+        alert('দয়া করে তারিখ এবং ওডোমিটার কি.মি. দিন।');
+        return;
+      }
+      lubeData.push({ date, km });
+      localStorage.setItem('moto_lube', JSON.stringify(lubeData));
+      document.getElementById('lKm').value = '';
+      renderAll();
+    }
+
+    function delLube(idx) {
+      if (confirm('এই এন্ট্রিটি মুছতে চান?')) {
+        lubeData.splice(idx, 1);
+        localStorage.setItem('moto_lube', JSON.stringify(lubeData));
+        renderAll();
+      }
+    }
+
+    function renderAll() {
+      // Fuel টেবিল
+      const fBody = document.getElementById('fuelBody');
+      fBody.innerHTML = '';
+      let totalCost = 0, totalQty = 0, mSum = 0, mCount = 0;
+
+      fuelData.forEach((item, i) => {
+        totalCost += item.total;
+        totalQty += item.qty;
+        let mileage = '—';
+        if (i > 0) {
+          const diffKm = item.km - fuelData[i - 1].km;
+          if (diffKm > 0 && item.qty > 0) {
+            const m = diffKm / item.qty;
+            mileage = m.toFixed(2) + ' কি.মি.';
+            mSum += m;
+            mCount++;
+          }
+        }
+        fBody.innerHTML += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${item.date}</td>
+            <td>${item.km}</td>
+            <td>${item.qty.toFixed(2)}</td>
+            <td>${item.rate.toFixed(2)}</td>
+            <td>${item.total.toFixed(2)}</td>
+            <td><strong>${mileage}</strong></td>
+            <td><button class="btn-del" onclick="delFuel(${i})">মুছুন</button></td>
+          </tr>`;
+      });
+
+      // Lubricant টেবিল
+      const lBody = document.getElementById('lubeBody');
+      lBody.innerHTML = '';
+      lubeData.forEach((item, i) => {
+        const diff = i > 0 ? (item.km - lubeData[i - 1].km) + ' কি.মি.' : '—';
+        lBody.innerHTML += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${item.date}</td>
+            <td>${item.km}</td>
+            <td>${diff}</td>
+            <td><button class="btn-del" onclick="delLube(${i})">মুছুন</button></td>
+          </tr>`;
+      });
+
+      // হোম পেজ সারসংক্ষেপ
+      document.getElementById('sumCost').textContent = totalCost.toFixed(2) + ' টাকা';
+      document.getElementById('sumQty').textContent = totalQty.toFixed(2) + ' লিটার';
+      document.getElementById('sumMileage').textContent = mCount > 0 ? (mSum / mCount).toFixed(2) + ' কি.মি./লি.' : '0.00 কি.মি./লি.';
+      document.getElementById('sumLube').textContent = lubeData.length > 0 ? lubeData[lubeData.length - 1].date : '—';
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
